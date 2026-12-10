@@ -33,7 +33,8 @@ class ParakeetForTDTConfig(VerifyAndUpdateConfig):
 
     @staticmethod
     def verify_and_update_config(vllm_config: "VllmConfig") -> None:
-        if not vllm_config.use_v2_model_runner:
+        # vLLM 0.35 removed Model Runner V1 along with this flag.
+        if not getattr(vllm_config, "use_v2_model_runner", True):
             raise ValueError(
                 "Parakeet TDT requires Model Runner V2; unset VLLM_USE_V2_MODEL_RUNNER."
             )
