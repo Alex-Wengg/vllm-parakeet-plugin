@@ -229,6 +229,8 @@ class TDTGraphs:
         config: TDTDecodeConfig,
         iterations_per_graph: int = 4,
     ) -> None:
+        if type(iterations_per_graph) is not int or iterations_per_graph <= 0:
+            raise ValueError("iterations_per_graph must be a positive integer.")
         self.state = state
         self.decoder = decoder
         self.joint = joint

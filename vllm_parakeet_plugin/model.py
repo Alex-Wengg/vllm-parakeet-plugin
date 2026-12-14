@@ -184,6 +184,7 @@ class ParakeetForTDT(nn.Module, SupportsTranscription, SupportsMultiModal):
                     num_mel_bins=self.config.encoder_config.num_mel_bins,
                     dtype=self.dtype,
                     device=self.durations.device,
+                    frame_step=self.config.parakeet_encoder_frame_step,
                 )
             frames = self.encoder_graphs.run(features, feature_lengths)
         if frames is None:
@@ -242,7 +243,13 @@ class ParakeetForTDT(nn.Module, SupportsTranscription, SupportsMultiModal):
                 state, slots, self.decoder, self.joint, **vars(config)
             )
         if self.tdt_graphs is None or self.tdt_graphs.state is not state:
-            self.tdt_graphs = TDTGraphs(state, self.decoder, self.joint, config)
+            self.tdt_graphs = TDTGraphs(
+                state,
+                self.decoder,
+                self.joint,
+                config,
+                iterations_per_graph=self.config.parakeet_decode_iterations_per_graph,
+            )
         return self.tdt_graphs.decode(slots)
 
     def compute_logits(self, hidden_states: torch.Tensor) -> torch.Tensor:

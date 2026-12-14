@@ -33,6 +33,17 @@ class ParakeetForTDTConfig(VerifyAndUpdateConfig):
 
     @staticmethod
     def verify_and_update_config(vllm_config: "VllmConfig") -> None:
+        hf_config = vllm_config.model_config.hf_config
+        for name, default in (
+            ("parakeet_encoder_frame_step", 512),
+            ("parakeet_decode_iterations_per_graph", 4),
+        ):
+            value = getattr(hf_config, name, default)
+            if type(value) is not int or value <= 0:
+                raise ValueError(f"{name} must be a positive integer.")
+            if name == "parakeet_encoder_frame_step" and value > 16384:
+                raise ValueError("Encoder frame step exceeds the 16384-frame budget.")
+            setattr(hf_config, name, value)
         if not vllm_config.use_v2_model_runner:
             raise ValueError(
                 "Parakeet TDT requires Model Runner V2; unset VLLM_USE_V2_MODEL_RUNNER."
