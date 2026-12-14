@@ -169,7 +169,8 @@ requires_cuda = pytest.mark.skipif(
 
 @pytest.mark.gpu
 @requires_cuda
-def test_tdt_graphs_match_eager_loop(model_and_processor, clips):
+@pytest.mark.parametrize("iterations_per_graph", [1, 4, 8])
+def test_tdt_graphs_match_eager_loop(model_and_processor, clips, iterations_per_graph):
     model, processor = model_and_processor
     frames = [_encoder_frames(model, processor, audio) for audio in clips]
     max_frames = max(f.shape[0] for f in frames)
@@ -183,7 +184,13 @@ def test_tdt_graphs_match_eager_loop(model_and_processor, clips):
                 slot, slot_frames.cuda(), blank_token_id=model.config.blank_token_id
             )
         if use_graphs:
-            graphs = TDTGraphs(state, decoder, joint, _decode_config(model, "cuda"))
+            graphs = TDTGraphs(
+                state,
+                decoder,
+                joint,
+                _decode_config(model, "cuda"),
+                iterations_per_graph=iterations_per_graph,
+            )
             step = graphs.decode
         else:
             step = _eager_step(model, state, decoder, joint, device="cuda")
@@ -196,7 +203,8 @@ def test_tdt_graphs_match_eager_loop(model_and_processor, clips):
 
 @pytest.mark.gpu
 @requires_cuda
-def test_encoder_graphs_match_eager(model_and_processor, clips):
+@pytest.mark.parametrize("frame_step", [128, 512])
+def test_encoder_graphs_match_eager(model_and_processor, clips, frame_step):
     model, processor = model_and_processor
     encoder = copy.deepcopy(model.encoder).cuda()
     projector = copy.deepcopy(model.encoder_projector).cuda()
@@ -206,6 +214,7 @@ def test_encoder_graphs_match_eager(model_and_processor, clips):
         num_mel_bins=model.config.encoder_config.num_mel_bins,
         dtype=torch.float32,
         device=torch.device("cuda"),
+        frame_step=frame_step,
     )
     features = []
     for audio in clips[:3]:

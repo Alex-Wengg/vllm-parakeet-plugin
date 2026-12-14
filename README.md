@@ -82,6 +82,38 @@ print(output[0].outputs[0].text)
   of 512 mel frames), and the decode loop four iterations at a time.
   `--enforce-eager` turns these off too.
 
+## Graph tuning and HTTP benchmarking
+
+The graph defaults are unchanged. Workloads with short clips may benefit from
+smaller encoder padding buckets; workloads with many blank steps may benefit
+from a different number of decode iterations per graph replay:
+
+```bash
+vllm serve nvidia/parakeet-tdt-0.6b-v3 \
+  --hf-overrides '{"parakeet_encoder_frame_step":128,"parakeet_decode_iterations_per_graph":4}'
+```
+
+Both overrides must be positive integers. The defaults are 512 mel frames and
+4 decode iterations, respectively. A smaller encoder step can retain more
+distinct graphs and increase capture/startup cost. More decode iterations
+reduce host checks across blanks but do extra work after a slot emits a token.
+These options have no effect with `--enforce-eager`; tune against your actual
+audio lengths and concurrency rather than assuming smaller/larger is faster.
+
+Measure through the HTTP transcription endpoint with real audio:
+
+```bash
+python scripts/benchmark_http.py --audio speech.wav --model nvidia/parakeet-tdt-0.6b-v3 \
+  --concurrency 32 --requests 128 --output results.json
+```
+
+The benchmark reports completed-audio-seconds / wall-seconds, response latency
+percentiles and errors. It excludes explicit warmup requests and includes HTTP
+upload, feature extraction and decoding. Restart servers between configurations,
+interleave baseline/candidate runs, compare transcripts, and record graph
+capture/startup costs separately. Repeated copies are a throughput workload,
+not independent accuracy samples.
+
 ## Tests
 
 ```bash

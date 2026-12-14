@@ -36,6 +36,8 @@ class EncoderGraphs:
         max_batch_frames: int = 16384,
         frame_step: int = 512,
     ) -> None:
+        if frame_step <= 0 or max_batch_frames < frame_step:
+            raise ValueError("Encoder frame step must fit the positive graph budget.")
         self.encoder = encoder
         self.projector = projector
         self.num_mel_bins = num_mel_bins
